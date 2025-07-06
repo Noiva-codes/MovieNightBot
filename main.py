@@ -12,8 +12,9 @@ intents = discord.Intents.default()
 intents.message_content = True
 intents.members = True
 
-bot = commands.Bot(command_prefix='!', intents=intents)
+bot: commands.Bot = commands.Bot(command_prefix='!', intents=intents)
 
+bot_maintainer="MovieNightBotMaintainer"
 
 @bot.event
 async def on_ready():
@@ -41,14 +42,39 @@ async def on_message(message):
 async def hello(ctx):
     await ctx.send(f"Hello {ctx.author.mention}!")
 
-
+#Example of adding a role to a user
+#Note that the name of the function "assign" will be the
+#same name as the command
+#you would call the bot with
+#In Discord, try it out! Command name: !assign
+#Then when you are ready, change the name of this function to something else and
+#commit your code and see that the bot will have a different command name for executing
+#the same actions
 @bot.command()
-async def assign(ctx):
-    role = discord.utils.get(ctx.guild.roles, name=MovieNightBotMaintainer)
+async def assign(ctx: commands.Context):
+    role = discord.utils.get(ctx.guild.roles, name=bot_maintainer)
     if role:
-        await ctx.author.add_roles(role)
-        await ctx.send(f"{ctx.author.mention} is now assigned to {MovieNightBotMaintainer}")
+        if role in ctx.author.roles:
+            await ctx.send(f"{ctx.author.mention}, you already have this role!")
+        else:
+            await ctx.author.add_roles(role)
+            await ctx.send(f"{bot_maintainer} is now assigned to {ctx.author.mention}")
     else:
         await ctx.send("Role doesn't exist")
+
+
+#Example of removing a role from a user
+@bot.command()
+async def remove(ctx: commands.Context):
+    role = discord.utils.get(ctx.guild.roles, name=bot_maintainer)
+    if role:
+        if role in ctx.author.roles:
+            await ctx.author.remove_roles(role)
+            await ctx.send(f"{ctx.author.mention}'s {bot_maintainer} role has been removed.")
+        else:
+            await ctx.send(f"{ctx.author.mention}, you don't have the role to remove!")
+    else:
+        await ctx.send("Role doesn't exist")
+
 
 bot.run(token, log_handler=handler, log_level=logging.DEBUG)
