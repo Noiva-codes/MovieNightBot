@@ -1,0 +1,79 @@
+import discord
+from discord.ext import commands
+
+bot_maintainer= "MovieNightBotMaintainer"
+#This Cog file is for general commands. Please only add commands that do not fit in the other buckets.
+#We want this file to possibly just have upkeep function that we can reference.
+
+#Decorating a command vs an event...
+#Command must have @commands.command() as the decorator. This recognizes the command in the Cog.
+#Events must have @commands.Cog.listener() as the decorator. This recognized the event in the Cog.
+
+#**Creating new Cogs**
+#There must always be a "class" definition and the name of the Cog class should be the same as the file name.
+#Cogs must have a setup function at the very end. Reference this Cog file for an example.
+#This setup function will be used by the main.py class to ensure the Cog gets added to the Bot on startup.
+class General(commands.Cog):
+    def __init__(self, bot):
+        print("General Cog initialized")
+        self.bot = bot
+
+    #for referencing the "bot" itself, no we're using it as a cog and passing the bot itself in
+    #the function
+    @commands.Cog.listener()
+    async def on_ready(self):
+        print(f"{self.bot.user} is online")
+
+    # noinspection PyMethodMayBeStatic
+    @commands.Cog.listener()
+    async def on_member_join(self, member: discord.Member):
+        await member.send(f"Welcome to the server {member.name}")
+
+    @commands.Cog.listener()
+    async def on_message(self, message):
+        if message.author == self.bot.user:
+            return
+
+        if "shit" in message.content.lower():
+            await message.delete()
+            await message.channel.send(f"{message.author.mention} - don't use that word!")
+
+        await self.bot.process_commands(message)
+
+    @commands.command()
+    async def hello(self, ctx):
+        await ctx.send(f"Hello {ctx.author.mention}!")
+
+    # Example of adding a role to a user.
+    # Note that the name of the function "assign" will be the same name as the command
+    # you would call the bot with in Discord, try it out! Command name: !assign
+    # Then when you are ready, change the name of this function to something else and
+    # commit your code and see that the bot will have a different command name for executing
+    # the same actions
+    @commands.command()
+    async def assign(self, ctx: commands.Context):
+        role = discord.utils.get(ctx.guild.roles, name=bot_maintainer)
+        if role:
+            if role in ctx.author.roles:
+                await ctx.send(f"{ctx.author.mention}, you already have this role!")
+            else:
+                await ctx.author.add_roles(role)
+                await ctx.send(f"{bot_maintainer} is now assigned to {ctx.author.mention}")
+        else:
+            await ctx.send("Role doesn't exist")
+
+    # Example of removing a role from a user
+    @commands.command()
+    async def remove(self, ctx: commands.Context):
+        role = discord.utils.get(ctx.guild.roles, name=bot_maintainer)
+        if role:
+            if role in ctx.author.roles:
+                await ctx.author.remove_roles(role)
+                await ctx.send(f"{ctx.author.mention}'s {bot_maintainer} role has been removed.")
+            else:
+                await ctx.send(f"{ctx.author.mention}, you don't have the role to remove!")
+        else:
+            await ctx.send("Role doesn't exist")
+
+async def setup(bot):
+    await bot.add_cog(General(bot))
