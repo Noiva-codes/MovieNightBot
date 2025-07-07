@@ -29,16 +29,16 @@ class General(commands.Cog):
     async def on_member_join(self, member: discord.Member):
         await member.send(f"Welcome to the server {member.name}")
 
-    @commands.Cog.listener()
-    async def on_message(self, message):
-        if message.author == self.bot.user:
-            return
+    #This function is only for reference, just to get an idea of how to filter text
+    #@commands.Cog.listener()
+    #async def on_message(self, message):
+    #    if message.author == self.bot.user:
+    #        return
+    #       if "shit" in message.content.lower():
+    #       await message.delete()
+    #        await message.channel.send(f"{message.author.mention} - don't use that word!")
+    #   await self.bot.process_commands(message)
 
-        if "shit" in message.content.lower():
-            await message.delete()
-            await message.channel.send(f"{message.author.mention} - don't use that word!")
-
-        await self.bot.process_commands(message)
 
     @commands.command()
     async def hello(self, ctx):
