@@ -42,11 +42,9 @@ async def on_message(message):
 async def hello(ctx):
     await ctx.send(f"Hello {ctx.author.mention}!")
 
-#Example of adding a role to a user
-#Note that the name of the function "assign" will be the
-#same name as the command
-#you would call the bot with
-#In Discord, try it out! Command name: !assign
+#Example of adding a role to a user.
+#Note that the name of the function "assign" will be the same name as the command
+#you would call the bot with in Discord, try it out! Command name: !assign
 #Then when you are ready, change the name of this function to something else and
 #commit your code and see that the bot will have a different command name for executing
 #the same actions
