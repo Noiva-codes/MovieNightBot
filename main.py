@@ -49,7 +49,7 @@ async def hello(ctx):
 #commit your code and see that the bot will have a different command name for executing
 #the same actions
 @bot.command()
-async def assign(ctx: commands.Context):
+async def promote(ctx: commands.Context):
     role = discord.utils.get(ctx.guild.roles, name=bot_maintainer)
     if role:
         if role in ctx.author.roles:
