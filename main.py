@@ -7,6 +7,7 @@ import asyncio
 async def load_cogs():
     await bot.load_extension("cogs.general")
     await bot.load_extension("cogs.movie_commands")
+    await bot.load_extension("cogs.user_commands")
 
 if __name__ == "__main__":
     asyncio.run(load_cogs())
