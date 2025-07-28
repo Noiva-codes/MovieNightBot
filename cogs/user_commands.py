@@ -1,5 +1,5 @@
 import discord
-import pyodbc
+import utils.sql_helper
 from discord.ext import commands
 from cogs import getSQLConnection
 
@@ -15,10 +15,16 @@ class UserCommands(commands.Cog):
 # Commands
 
     #This will add a user to the database if they have not already been added
-    #TODO: Add functionality & make sure this only add NEW users.
+    #TODO: Add logic to handle users that want to re-subscribe.
     @commands.command()
     async def subscribe(self, ctx: commands.Context):
-        await ctx.send(f"You have subscribed to the MovieNightBot.")
+
+        if utils.sql_helper.user_exists(self.conn, ctx.author.id):
+            await ctx.send(f"You are already subscribed to the MovieNightBot.")
+        else:
+            utils.sql_helper.add_user(self.conn, ctx.author.display_name, ctx.author.id, 1, ctx.guild.id)
+            await ctx.send(f"You have subscribed to the MovieNightBot.")
+
 
     #This will unsubscribe a user.
     #TODO: Add functionality & make sure this only removes SUBSCRIBED users.
@@ -41,8 +47,8 @@ class UserCommands(commands.Cog):
     async def update_profile(self, ctx: commands.Context):
         await ctx.send(f"You updated your user profile.")
 
-    #Test database connection command
     @commands.command()
+    #Test database connection command
     async def dbtest(self, ctx: commands.Context):
         role = discord.utils.get(ctx.guild.roles, name=bot_maintainer)
 
