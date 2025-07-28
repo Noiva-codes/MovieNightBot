@@ -10,5 +10,51 @@ class MovieCommands(commands.Cog):
 
 # Commands
 
+    # Simple !list command to show list of movies that have been watched.
+    @commands.command()
+    async def list(self, ctx: commands.Context):
+        command_list = """
+        List of Movies watched:
+        
+Iron Man (May 2008)
+The Incredible Hulk (June 2008)
+Iron Man 2 (April 2010)
+Thor (April 2011)
+Captain America: The First Avenger (July 2011)
+The Avengers (April 2012)
+Iron Man 3 (April 2013)
+Thor: The Dark World (November 2013)
+Captain America: The Winter Soldier (March 2014)
+Guardians of the Galaxy (July 2014)
+Avengers: Age of Ultron (April 2015)
+Ant-Man (July 2015)
+Captain America: Civil War (April 2016)
+Doctor Strange (October 2016)
+Guardians of the Galaxy Vol 2 (April 2017)
+Spider-Man: Homecoming (July 2017)
+Thor: Ragnarok (October 2017)
+Black Panther (February 2018)
+Avengers: Infinity War (April 2018)
+Ant-Man and the Wasp (July 2018)
+Captain Marvel (March 2019)
+Avengers: Endgame (April 2019)
+Spider-Man: Far From Home (July 2019)
+WandaVision (January 2021 – March 2021)
+Loki (June 2021 – July 2021)
+Black Widow (July 2021)
+Shang-Chi and the Legend of the Ten Rings (September 2021)
+Eternals (November 2021)
+Spider-Man: No Way Home (December 2021)
+Doctor Strange in the Multiverse of Madness (May 2022)
+Thor: Love and Thunder (July 2022)
+Black Panther: Wakanda Forever (November 2022)
+Ant-Man and The Wasp: Quantumania (February 2023)
+
+        """
+
+        await ctx.send(command_list)
+
+
+
 async def setup(bot):
     await bot.add_cog(MovieCommands(bot))

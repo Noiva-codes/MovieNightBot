@@ -75,17 +75,29 @@ class General(commands.Cog):
         else:
             await ctx.send("Role doesn't exist")
 
-async def setup(bot):
-    await bot.add_cog(General(bot))
-
     #Simple !help command. When command is used, list of commands is returned.
     #should only show a list of commands, not explanations of command use
     @commands.command()
-    async def help(self, ctx: commands.Context):
+    async def assist(self, ctx: commands.Context):
         command_list = """
-        !help
-        !hello
-        !assign
-        !remove
+        Commands you can use for the Bot
+    General commands:
+    !help
+    !hello
+    !assign
+    !remove
+    
+    User commands:
+    !dbtest
+    !profile
+    !subscribe
+    !unsubscribe
+    !udate_profile
+    Misc commands:
         """
+
         await ctx.send(command_list)
+
+async def setup(bot):
+    await bot.add_cog(General(bot))
+
