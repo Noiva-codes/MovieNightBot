@@ -1,5 +1,3 @@
-import pyodbc
-
 #User Commands
 def add_user(conn, name, discord_id, is_subscribed, guild_id):
     cursor = conn.cursor()
