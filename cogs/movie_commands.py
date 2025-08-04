@@ -54,6 +54,17 @@ Ant-Man and The Wasp: Quantumania (February 2023)
 
         await ctx.send(command_list)
 
+    #This command is for searching for a movie to add to the bot's database.
+    #TODO: Get API account setup to call the TMDB and add movies to our bot's database.
+    @commands.command()
+    async def searchMovie(self, ctx: commands.Context):
+        await ctx.send(f"This command is working.")
+
+    #This command is for listing all the movies that have been added to the movie watchlist
+    #TODO: Special print function that prints out dates along with the movie title.
+    @commands.command()
+    async def watchlist(self, ctx: commands.Context):
+        await ctx.send(f"This command is working.")
 
     @commands.command()
     async def welcome(self, ctx: commands.Context):
