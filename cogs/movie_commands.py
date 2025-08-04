@@ -55,6 +55,15 @@ Ant-Man and The Wasp: Quantumania (February 2023)
         await ctx.send(command_list)
 
 
+    @commands.command()
+    async def welcome(self, ctx: commands.Context):
+        embed = discord.Embed(
+            title="Hi! I am ***movie*** night bot! 🎬 Here to help you with your ***movie*** night experience!",
+            description="I can help you with things like reviewing past ***movies*** or submitting a movie recommendation. 🎬🍿 If you are ready, type ***!help*** to view my list of commands!",
+            color=discord.Color.red()
+        )
+        await ctx.send(embed=embed)
+
 
 async def setup(bot):
     await bot.add_cog(MovieCommands(bot))
