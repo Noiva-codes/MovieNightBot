@@ -2,6 +2,7 @@ import discord
 import utils.sql_helper
 from discord.ext import commands
 from cogs import getSQLConnection
+from utils.sql_helper import is_user_subscribed
 
 bot_maintainer= "MovieNightBotMaintainer"
 class UserCommands(commands.Cog):
@@ -13,24 +14,28 @@ class UserCommands(commands.Cog):
 # Events
 
 # Commands
-
-    #This will add a user to the database if they have not already been added
-    #TODO: Add logic to handle users that want to re-subscribe.
     @commands.command()
     async def subscribe(self, ctx: commands.Context):
 
         if utils.sql_helper.user_exists(self.conn, ctx.author.id):
-            await ctx.send(f"You are already subscribed to the MovieNightBot.")
+            if utils.sql_helper.is_user_subscribed(self.conn, ctx.author.id):
+                await ctx.send(f"You are already subscribed to the MovieNightBot.")
+            elif not utils.sql_helper.is_user_subscribed(self.conn, ctx.author.id):
+                utils.sql_helper.set_user_subscribed(self.conn, ctx.author.id)
+                await ctx.send(f"You have been re-subscribed to the MovieNightBot.")
         else:
             utils.sql_helper.add_user(self.conn, ctx.author.display_name, ctx.author.id, 1, ctx.guild.id)
             await ctx.send(f"You have subscribed to the MovieNightBot.")
 
-
-    #This will unsubscribe a user.
-    #TODO: Add functionality & make sure this only removes SUBSCRIBED users.
     @commands.command()
     async def unsubscribe(self, ctx: commands.Context):
-        await ctx.send(f"You have unsubscribed from the MovieNightBot.")
+        if not utils.sql_helper.user_exists(self.conn, ctx.author.id):
+            await ctx.send("You are not in our database. Use `!subscribe` to join MovieNightBot.")
+        elif not utils.sql_helper.is_user_subscribed(self.conn, ctx.author.id):
+            await ctx.send("You're already unsubscribed from MovieNightBot.")
+        else:
+            utils.sql_helper.set_user_subscribed(self.conn, ctx.author.id, False)
+            await ctx.send("You've unsubscribed from the MovieNightBot.")
 
     #This will view the users profile. We want a really good function
     #that can show up all the user information
