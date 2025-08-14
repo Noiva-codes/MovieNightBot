@@ -1,10 +1,11 @@
 import discord
 from discord.ext import commands
-
+from cogs import getTMDBAPIKey
 class MovieCommands(commands.Cog):
     def __init__(self, bot):
         print("MovieCommands Cog initialized")
         self.bot = bot
+        self.tmdbapikey = getTMDBAPIKey()
 
 # Events
 
@@ -56,8 +57,12 @@ Ant-Man and The Wasp: Quantumania (February 2023)
 
     #This command is for searching for a movie to add to the bot's database.
     #TODO: Get API account setup to call the TMDB and add movies to our bot's database.
-    @commands.command()
-    async def searchMovie(self, ctx: commands.Context):
+    @commands.command(name="searchmovie")
+    async def search_movie(self, ctx: commands.Context, *, title: str):
+        """
+            Search for movies by title using TheMovieDB and return matches.
+            Usage: !searchmovie movie title here
+        """
         await ctx.send(f"This command is working.")
 
     #This command is for listing all the movies that have been added to the movie watchlist

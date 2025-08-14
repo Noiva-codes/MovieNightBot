@@ -42,6 +42,10 @@ class General(commands.Cog):
 
     @commands.command()
     async def hello(self, ctx):
+    #This is the way to "tag" a function with some description explaining it's usage.
+        """
+          This is just a test command to verify the bot is online.
+        """
         await ctx.send(f"Hello {ctx.author.mention}!")
 
     # Example of adding a role to a user.
