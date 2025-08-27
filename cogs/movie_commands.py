@@ -2,6 +2,13 @@ import discord
 from discord.ext import commands
 from cogs import getTMDBAPIKey
 import tmdbsimple as tmdb
+from utils.sql_helper import insert_movie_if_not_exists
+
+# Class Definitions and Variables
+
+#Session store technique for in-memory caching per-user.
+# Definition {(guild_id, user_id): [search results]}
+user_search_results = {}
 
 class MovieCommands(commands.Cog):
     def __init__(self, bot):
@@ -11,8 +18,7 @@ class MovieCommands(commands.Cog):
 
 # Events
 
-# Commands
-
+#Commands
     # Simple !list command to show list of movies that have been watched.
     @commands.command()
     async def list(self, ctx: commands.Context):
@@ -58,7 +64,6 @@ Ant-Man and The Wasp: Quantumania (February 2023)
         await ctx.send(command_list)
 
     #This command is for searching for a movie to add to the bot's database.
-    #TODO: Get API account setup to call the TMDB and add movies to our bot's database.
     @commands.command(name="searchmovie")
     async def search_movie(self, ctx: commands.Context, *, title: str):
         """
@@ -79,8 +84,10 @@ Ant-Man and The Wasp: Quantumania (February 2023)
             title=f"🎬 Search results for: {title}",
             color=discord.Color.blue()
         )
-        embed.set_footer(text="Use !pick <number> to choose a movie")
+        embed.set_footer(text="Use !pick <number> to choose a movie. Movie results provided by the TMDB API.")
 
+        # Save results for this user in this guild
+        user_search_results[(ctx.guild.id, ctx.author.id)] = results[:10]
 
         for idx, movie in enumerate(results[:10], start=1):
             movie_title = movie.get("title", "Unknown Title")
@@ -95,6 +102,28 @@ Ant-Man and The Wasp: Quantumania (February 2023)
             )
         await ctx.send(embed=embed)
 
+    @commands.command(name="pick")
+    async def pick_movie(self, ctx: commands.Context, choice: int):
+        """
+        Pick a movie from the last search results and store it in the DB.
+        Usage: !pick 2
+        """
+        results = user_search_results.get((ctx.guild.id, ctx.author.id))
+        if not results:
+            await ctx.send("You haven't searched for any movies yet. Use `!searchmovie` first.")
+            return
+
+        if choice < 1 or choice > len(results):
+            await ctx.send("Invalid choice number.")
+            return
+
+        movie = results[choice - 1]
+        movie_id = movie.get("id")
+        title = movie.get("title", "Unknown Title")
+        release_date = movie.get("release_date", None)
+
+        success, message = insert_movie_if_not_exists(movie_id, title, ctx.author.id, release_date)
+        await ctx.send(message)
 
     #This command is for listing all the movies that have been added to the movie watchlist
     #TODO: Special print function that prints out dates along with the movie title.
