@@ -1,6 +1,8 @@
 import discord
 from discord.ext import commands
 from cogs import getTMDBAPIKey
+import tmdbsimple as tmdb
+
 class MovieCommands(commands.Cog):
     def __init__(self, bot):
         print("MovieCommands Cog initialized")
@@ -63,7 +65,36 @@ Ant-Man and The Wasp: Quantumania (February 2023)
             Search for movies by title using TheMovieDB and return matches.
             Usage: !searchmovie movie title here
         """
-        await ctx.send(f"This command is working.")
+
+        search = tmdb.Search()
+        response= search.movie(query=title)
+        results = response.get("results", [])
+
+        if not results:
+            await ctx.send(f"No movies found for **{title}**")
+            return
+
+        # Build the embed
+        embed = discord.Embed(
+            title=f"🎬 Search results for: {title}",
+            color=discord.Color.blue()
+        )
+        embed.set_footer(text="Use !pick <number> to choose a movie")
+
+
+        for idx, movie in enumerate(results[:10], start=1):
+            movie_title = movie.get("title", "Unknown Title")
+            release_date = movie.get("release_date", "N/A")
+            overview = movie.get ("overview", "No description available.")
+            overview_short = (overview[:200] + "...") if len(overview) > 200 else overview
+
+            embed.add_field(
+                name=f"{idx}. {movie_title} ({release_date})",
+                value=overview_short,
+                inline=False
+            )
+        await ctx.send(embed=embed)
+
 
     #This command is for listing all the movies that have been added to the movie watchlist
     #TODO: Special print function that prints out dates along with the movie title.
