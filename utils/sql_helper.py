@@ -1,4 +1,5 @@
 from cogs import getSQLConnection
+import math
 
 #User Commands
 def add_user(name, discord_id, is_subscribed, guild_id):
@@ -83,4 +84,45 @@ def insert_movie_if_not_exists(tmdb_id: int, title: str, discordid: int, release
         cursor.close()
         conn.close()
 
+def get_total_movies():
+    """Returns the total number of movies in the database."""
+    conn = getSQLConnection()
+    cursor = conn.cursor()
+    try:
+        cursor.execute("SELECT COUNT(*) FROM Movies")
+        total_movies = cursor.fetchone()[0]
+    finally:
+        cursor.close()
+        conn.close()
+    return total_movies
+
+
+def get_movies_paginated(page: int, movies_per_page: int = 10):
+    """
+    Returns a list of movies for a specific page along with total pages.
+    Each movie is a tuple: (Title, ReleaseDate)
+    """
+    total_movies = get_total_movies()
+    total_pages = max(1, math.ceil(total_movies / movies_per_page))
+
+    if page < 1 or page > total_pages:
+        return [], total_pages  # Empty list if page invalid
+
+    offset = (page - 1) * movies_per_page
+
+    conn = getSQLConnection()
+    cursor = conn.cursor()
+    try:
+        cursor.execute(
+            "SELECT Title, ReleaseDate FROM Movies ORDER BY Title "
+            "OFFSET ? ROWS FETCH NEXT ? ROWS ONLY",
+            offset,
+            movies_per_page
+        )
+        movies = cursor.fetchall()
+    finally:
+        cursor.close()
+        conn.close()
+
+    return movies, total_pages
 #Favorite Movie Commands

@@ -2,7 +2,7 @@ import discord
 from discord.ext import commands
 from cogs import getTMDBAPIKey
 import tmdbsimple as tmdb
-from utils.sql_helper import insert_movie_if_not_exists
+from utils.sql_helper import insert_movie_if_not_exists, get_movies_paginated
 
 # Class Definitions and Variables
 
@@ -10,6 +10,9 @@ from utils.sql_helper import insert_movie_if_not_exists
 # Definition {(guild_id, user_id): [search results]}
 user_search_results = {}
 
+# Constant value that changes how many movies per !catalog
+# query will be shown. Recommended to stay at 10.
+MOVIES_PER_PAGE = 10
 class MovieCommands(commands.Cog):
     def __init__(self, bot):
         print("MovieCommands Cog initialized")
@@ -71,6 +74,9 @@ Ant-Man and The Wasp: Quantumania (February 2023)
             Usage: !searchmovie movie title here
         """
 
+        #TODO Should respond if title is empty, not just not respond.
+
+        #TODO Pagination for going from page to page
         search = tmdb.Search()
         response= search.movie(query=title)
         results = response.get("results", [])
@@ -140,6 +146,23 @@ Ant-Man and The Wasp: Quantumania (February 2023)
         )
         await ctx.send(embed=embed)
 
+    @commands.command(name="catalog")
+    async def catalog(self, ctx: commands.Context, page: int = 1):
+        movies, total_pages = get_movies_paginated(page, MOVIES_PER_PAGE)
+
+        print(movies)
+        if not movies:
+            await ctx.send(f"Page {page} does not exist. There are {total_pages} pages.")
+            return
+
+        msg = f"**Movie Catalog - Page {page}/{total_pages}**\n"
+        for i, movie in enumerate(movies, start=(page - 1) * MOVIES_PER_PAGE + 1):
+            movie_title = movie[0]  # MovieName
+            release_date = movie[1]  # ReleaseDate
+            release_str = release_date.strftime("%Y-%m-%d") if release_date else "N/A"
+            msg += f"{i}. {movie_title} ({release_str})\n"
+
+        await ctx.send(msg)
 
 async def setup(bot):
     await bot.add_cog(MovieCommands(bot))
