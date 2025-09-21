@@ -74,7 +74,9 @@ Ant-Man and The Wasp: Quantumania (February 2023)
             Usage: !searchmovie movie title here
         """
 
-        #TODO Should respond if title is empty, not just not respond.
+        if not title:
+            await ctx.send("You must provide a movie title to search.")
+            return
 
         #TODO Pagination for going from page to page
         search = tmdb.Search()
