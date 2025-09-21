@@ -73,7 +73,6 @@ Ant-Man and The Wasp: Quantumania (February 2023)
             Search for movies by title using TheMovieDB and return matches.
             Usage: !searchmovie movie title here
         """
-
         if not title:
             await ctx.send("You must provide a movie title to search.")
             return
@@ -82,33 +81,65 @@ Ant-Man and The Wasp: Quantumania (February 2023)
         search = tmdb.Search()
         response= search.movie(query=title)
         results = response.get("results", [])
+        total_pages = response.get("total_pages", 1)
 
         if not results:
             await ctx.send(f"No movies found for **{title}**")
             return
 
         # Build the embed
-        embed = discord.Embed(
-            title=f"🎬 Search results for: {title}",
-            color=discord.Color.blue()
-        )
-        embed.set_footer(text="Use !pick <number> to choose a movie. Movie results provided by the TMDB API.")
+        page = 1
+        embed = self.build_search_embed(title, results, page, total_pages)
+        message = await ctx.send(embed=embed)
 
-        # Save results for this user in this guild
         user_search_results[(ctx.guild.id, ctx.author.id)] = results[:10]
 
-        for idx, movie in enumerate(results[:10], start=1):
-            movie_title = movie.get("title", "Unknown Title")
-            release_date = movie.get("release_date", "N/A")
-            overview = movie.get ("overview", "No description available.")
-            overview_short = (overview[:200] + "...") if len(overview) > 200 else overview
+        #Reactions for pagination
+        left_arrow = "⬅️"
+        right_arrow = "➡️"
+        await message.add_reaction(left_arrow)
+        await message.add_reaction(right_arrow)
 
-            embed.add_field(
-                name=f"{idx}. {movie_title} ({release_date})",
-                value=overview_short,
-                inline=False
+        def check(reaction, user):
+            return (
+                user == ctx.author
+                and reaction.message.id == message.id
+                and str(reaction.emoji) in (left_arrow, right_arrow)
             )
-        await ctx.send(embed=embed)
+
+        while True:
+            try:
+                reaction, user = await self.bot.wait_for("reaction_add", check=check, timeout=60.0)
+            except Exception:
+                break
+
+            if str(reaction.emoji) == right_arrow and page < total_pages:
+                page += 1
+            elif str(reaction.emoji) == left_arrow and page > 1:
+                page -= 1
+            else:
+                # Invalid navigation, clean up their reaction
+                try:
+                    await message.remove_reaction(reaction.emoji, user)
+                except discord.Forbidden:
+                    pass
+                continue
+
+            # Fetch new page of results
+            response = search.movie(query=title, page=page)
+            results = response.get("results", [])
+            total_pages = response.get("total_pages", total_pages)
+
+            user_search_results[(ctx.guild.id, ctx.author.id)] = results[:10]
+
+            new_embed = self.build_search_embed(title, results, page, total_pages)
+            await message.edit(embed=new_embed)
+
+            try:
+                await message.remove_reaction(reaction.emoji, user)
+            except discord.Forbidden:
+                pass
+
 
     @commands.command(name="pick")
     async def pick_movie(self, ctx: commands.Context, choice: int):
@@ -132,6 +163,27 @@ Ant-Man and The Wasp: Quantumania (February 2023)
 
         success, message = insert_movie_if_not_exists(movie_id, title, ctx.author.id, release_date)
         await ctx.send(message)
+
+
+    def build_search_embed(self, query, results, page, total_pages):
+        embed = discord.Embed(
+            title=f"🎬 Search results for: {query} (Page {page}/{total_pages})",
+            color=discord.Color.blue()
+        )
+        embed.set_footer(text="Use !pick <number> to choose a movie. Results from TMDB API.")
+
+        for idx, movie in enumerate(results[:10], start=1):
+            movie_title = movie.get("title", "Unknown Title")
+            release_date = movie.get("release_date", "N/A")
+            overview = movie.get("overview", "No description available.")
+            overview_short = (overview[:200] + "...") if len(overview) > 200 else overview
+
+            embed.add_field(
+                name=f"{idx}. {movie_title} ({release_date})",
+                value=overview_short,
+                inline=False
+            )
+        return embed
 
     #This command is for listing all the movies that have been added to the movie watchlist
     #TODO: Special print function that prints out dates along with the movie title.
