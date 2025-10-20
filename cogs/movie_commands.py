@@ -216,7 +216,7 @@ Ant-Man and The Wasp: Quantumania (February 2023)
             await ctx.send(f"Page {page} does not exist. There are {total_pages} pages.")
             return
 
-        msg_lines = f"**Movie Catalog - Page {page}/{total_pages}**\n"
+        msg_lines = [f"**Movie Catalog - Page {page}/{total_pages}**"]
 
         # Prepare list for schedule command (used later)
         catalog_results = []
@@ -226,7 +226,7 @@ Ant-Man and The Wasp: Quantumania (February 2023)
             release_date = movie[1]  # ReleaseDate
             release_str = release_date.strftime("%Y-%m-%d") if release_date else "N/A"
 
-            msg_lines.append(f"{i}. **{movie_title}** ({release_str})")
+            msg_lines.append(f"{i}. {movie_title} ({release_str})")
 
             catalog_results.append({
             "title": movie_title,
@@ -243,6 +243,10 @@ Ant-Man and The Wasp: Quantumania (February 2023)
             "Example: `!schedule 3 2025-10-20 19:30`"
         )
 
-        await ctx.send("\n".join(msg_lines))
+        text = "\n".join(msg_lines)
+        # Optional safeguard against Discord’s 2000-character limit
+        for chunk in [text[i:i + 1900] for i in range(0, len(text), 1900)]:
+            await ctx.send(chunk)
+
 async def setup(bot):
     await bot.add_cog(MovieCommands(bot))
