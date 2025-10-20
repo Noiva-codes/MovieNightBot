@@ -2,7 +2,7 @@ import discord
 from discord.ext import commands
 from cogs import getTMDBAPIKey
 import tmdbsimple as tmdb
-from utils.sql_helper import insert_movie_if_not_exists, get_movies_paginated, insert_into_watchlist
+from utils.sql_helper import insert_movie_if_not_exists, get_movies_paginated, insert_into_watchlist, get_watchlist
 from datetime import datetime, timezone
 from typing import List, Dict, Optional
 import re
@@ -197,10 +197,39 @@ Ant-Man and The Wasp: Quantumania (February 2023)
         return embed
 
     #This command is for listing all the movies that have been added to the movie watchlist
-    #TODO: Special print function that prints out dates along with the movie title.
     @commands.command()
     async def watchlist(self, ctx: commands.Context):
-        await ctx.send(f"This command is working.")
+        guild_id = str(ctx.guild.id)
+
+        rows = get_watchlist(guild_id)
+
+        if not rows:
+            await ctx.send("🎥 The server's watchlist is empty. Use `!schedule` to add a movie.")
+            return
+
+        msg_lines = [f"**📅 {ctx.guild.name}'s Scheduled Movies:**"]
+        results = []
+        for idx, (watchlist_id, title, scheduled_time, scheduled_by) in enumerate(rows, start=1):
+            time_str = scheduled_time.strftime("%Y-%m-%d %H:%M")
+
+            user = ctx.guild.get_member(int(scheduled_by))
+            name = user.display_name if user else "Unknown User"
+
+            msg_lines.append(f"{idx}. **{title}** — {time_str} (added by <{name}>)")
+            results.append({
+                "id": watchlist_id,
+                "title": title,
+                "scheduled_time": scheduled_time,
+                "scheduled_by": scheduled_by
+            })
+
+        last_watchlist_results[ctx.guild.id] = results
+
+        msg_lines.append(
+            "\nUse `!delete <number>` to remove a movie or "
+            "`!reschedule <number> <new_time>` to change its schedule."
+        )
+        await ctx.send("\n".join(msg_lines))
 
     @commands.command()
     async def welcome(self, ctx: commands.Context):
