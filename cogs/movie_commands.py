@@ -3,12 +3,19 @@ from discord.ext import commands
 from cogs import getTMDBAPIKey
 import tmdbsimple as tmdb
 from utils.sql_helper import insert_movie_if_not_exists, get_movies_paginated
+from datetime import datetime, timezone
+from typing import List, Dict, Optional
+import re
 
 # Class Definitions and Variables
 
 #Session store technique for in-memory caching per-user.
 # Definition {(guild_id, user_id): [search results]}
 user_search_results = {}
+
+#In-memory caching per-user for scheduling movies
+# Definition {(user_id): [search results]}
+last_catalog_results = {}
 
 # Constant value that changes how many movies per !catalog
 # query will be shown. Recommended to stay at 10.
@@ -209,14 +216,33 @@ Ant-Man and The Wasp: Quantumania (February 2023)
             await ctx.send(f"Page {page} does not exist. There are {total_pages} pages.")
             return
 
-        msg = f"**Movie Catalog - Page {page}/{total_pages}**\n"
+        msg_lines = f"**Movie Catalog - Page {page}/{total_pages}**\n"
+
+        # Prepare list for schedule command (used later)
+        catalog_results = []
+
         for i, movie in enumerate(movies, start=(page - 1) * MOVIES_PER_PAGE + 1):
             movie_title = movie[0]  # MovieName
             release_date = movie[1]  # ReleaseDate
             release_str = release_date.strftime("%Y-%m-%d") if release_date else "N/A"
-            msg += f"{i}. {movie_title} ({release_str})\n"
 
-        await ctx.send(msg)
+            msg_lines.append(f"{i}. **{movie_title}** ({release_str})")
 
+            catalog_results.append({
+            "title": movie_title,
+            "release_date": release_date,
+            "id": str(i),  # optional ID, can replace with real DB ID if available
+            })
+
+        # Store results before sending message
+        last_catalog_results[ctx.author.id] = catalog_results
+
+        # Combine main message and follow-up instruction
+        msg_lines.append(
+            "\nUse `!schedule <movie_number> <time>` to schedule a movie night.\n"
+            "Example: `!schedule 3 2025-10-20 19:30`"
+        )
+
+        await ctx.send("\n".join(msg_lines))
 async def setup(bot):
     await bot.add_cog(MovieCommands(bot))
