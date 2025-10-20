@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from cogs import getSQLConnection
 import math
 
@@ -96,6 +98,21 @@ def get_total_movies():
         conn.close()
     return total_movies
 
+def insert_into_watchlist(guild_id: int, user_id: int, movie_title: str, scheduled_time: datetime):
+    conn = getSQLConnection()
+    cursor = conn.cursor()
+
+    with conn.cursor() as cursor:
+        cursor.execute("""
+            INSERT INTO Watchlist (GuildID, MovieTitle, ScheduledTime, ScheduledBy)
+            VALUES (?, ?, ?, ?)
+        """, (guild_id, movie_title, scheduled_time, user_id))
+        conn.commit()
+
+def show_watchlist():
+    conn = getSQLConnection()
+    cursor = conn.cursor()
+
 
 def get_movies_paginated(page: int, movies_per_page: int = 10):
     """
@@ -125,4 +142,4 @@ def get_movies_paginated(page: int, movies_per_page: int = 10):
         conn.close()
 
     return movies, total_pages
-#Favorite Movie Commands
+

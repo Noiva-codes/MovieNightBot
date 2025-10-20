@@ -2,7 +2,7 @@ import discord
 from discord.ext import commands
 from cogs import getTMDBAPIKey
 import tmdbsimple as tmdb
-from utils.sql_helper import insert_movie_if_not_exists, get_movies_paginated
+from utils.sql_helper import insert_movie_if_not_exists, get_movies_paginated, insert_into_watchlist
 from datetime import datetime, timezone
 from typing import List, Dict, Optional
 import re
@@ -17,6 +17,10 @@ user_search_results = {}
 # Definition {(user_id): [search results]}
 last_catalog_results = {}
 
+#In-memory caching per-user for watchlist results
+# Definition {(guild_id): [watchlist results]}
+last_watchlist_results = {}
+
 # Constant value that changes how many movies per !catalog
 # query will be shown. Recommended to stay at 10.
 MOVIES_PER_PAGE = 10
@@ -26,9 +30,9 @@ class MovieCommands(commands.Cog):
         self.bot = bot
         self.tmdbapikey = getTMDBAPIKey()
 
-# Events
+    # Events
 
-#Commands
+    #Commands
     # Simple !list command to show list of movies that have been watched.
     @commands.command()
     async def list(self, ctx: commands.Context):
@@ -109,9 +113,9 @@ Ant-Man and The Wasp: Quantumania (February 2023)
 
         def check(reaction, user):
             return (
-                user == ctx.author
-                and reaction.message.id == message.id
-                and str(reaction.emoji) in (left_arrow, right_arrow)
+                    user == ctx.author
+                    and reaction.message.id == message.id
+                    and str(reaction.emoji) in (left_arrow, right_arrow)
             )
 
         while True:
@@ -211,7 +215,7 @@ Ant-Man and The Wasp: Quantumania (February 2023)
     async def catalog(self, ctx: commands.Context, page: int = 1):
         movies, total_pages = get_movies_paginated(page, MOVIES_PER_PAGE)
 
-        print(movies)
+        #remove print(movies)
         if not movies:
             await ctx.send(f"Page {page} does not exist. There are {total_pages} pages.")
             return
@@ -229,9 +233,9 @@ Ant-Man and The Wasp: Quantumania (February 2023)
             msg_lines.append(f"{i}. {movie_title} ({release_str})")
 
             catalog_results.append({
-            "title": movie_title,
-            "release_date": release_date,
-            "id": str(i),  # optional ID, can replace with real DB ID if available
+                "title": movie_title,
+                "release_date": release_date,
+                "id": str(i),  # optional ID, can replace with real DB ID if available
             })
 
         # Store results before sending message
@@ -247,6 +251,37 @@ Ant-Man and The Wasp: Quantumania (February 2023)
         # Optional safeguard against Discord’s 2000-character limit
         for chunk in [text[i:i + 1900] for i in range(0, len(text), 1900)]:
             await ctx.send(chunk)
+
+    @commands.command(name="schedule")
+    async def schedule(self, ctx: commands.Context, movie_number: int, *, time_str: str):
+        guild_id = str(ctx.guild.id)
+        user_id = str(ctx.author.id)
+
+        if ctx.author.id not in last_catalog_results:
+            await ctx.send("⚠️ You need to use the `!catalog` command before scheduling a movie.")
+            return
+
+        catalog = last_catalog_results[ctx.author.id]
+        if movie_number < 1 or movie_number > len(catalog):
+            await ctx.send("⚠️ Invalid movie number. Please use one from the catalog list.")
+            return
+
+        selected_movie = catalog[movie_number - 1]
+        movie_title = selected_movie["title"]
+
+        try:
+            from datetime import datetime
+            scheduled_time = datetime.strptime(time_str, "%Y-%m-%d %H:%M")
+        except ValueError:
+            await ctx.send("⚠️ Invalid time format. Use `YYYY-MM-DD HH:MM` (24-hour format).")
+            return
+
+        insert_into_watchlist(guild_id, user_id, movie_title, scheduled_time)
+
+        await ctx.send(
+            f"✅ **{movie_title}** scheduled for **{scheduled_time.strftime('%Y-%m-%d %H:%M')}** "
+            f"by <@{ctx.author.id}>."
+        )
 
 async def setup(bot):
     await bot.add_cog(MovieCommands(bot))
