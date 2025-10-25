@@ -109,7 +109,7 @@ def insert_into_watchlist(guild_id: int, user_id: int, movie_title: str, schedul
         """, (guild_id, movie_title, scheduled_time, user_id))
         conn.commit()
 
-def get_watchlist(guild_id: str):
+def get_upcoming_watchlist(guild_id: str):
     conn = getSQLConnection()
     cursor = conn.cursor()
 
@@ -117,10 +117,13 @@ def get_watchlist(guild_id: str):
         cursor.execute("""
                 SELECT WatchlistID, MovieTitle, ScheduledTime, ScheduledBy
                 FROM Watchlist
-                WHERE GuildID = ?
+                WHERE GuildID = ? and ScheduledTime >= GETDATE()
                 ORDER BY ScheduledTime ASC
             """, (guild_id,))
         return cursor.fetchall()
+
+def delete_from_watchlist():
+    return 1;
 
 def get_movies_paginated(page: int, movies_per_page: int = 10):
     """

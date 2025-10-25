@@ -2,7 +2,8 @@ import discord
 from discord.ext import commands
 from cogs import getTMDBAPIKey
 import tmdbsimple as tmdb
-from utils.sql_helper import insert_movie_if_not_exists, get_movies_paginated, insert_into_watchlist, get_watchlist
+from utils.sql_helper import (insert_movie_if_not_exists, get_movies_paginated, insert_into_watchlist,
+                              get_upcoming_watchlist)
 from datetime import datetime, timezone
 from typing import List, Dict, Optional
 import re
@@ -24,6 +25,11 @@ last_watchlist_results = {}
 # Constant value that changes how many movies per !catalog
 # query will be shown. Recommended to stay at 10.
 MOVIES_PER_PAGE = 10
+
+# Constant value that changes how many movies per !watchlist
+# query will be shown. Recommended to stay at 10.
+WATCHLIST_PER_PAGE = 10
+
 class MovieCommands(commands.Cog):
     def __init__(self, bot):
         print("MovieCommands Cog initialized")
@@ -197,25 +203,33 @@ Ant-Man and The Wasp: Quantumania (February 2023)
         return embed
 
     #This command is for listing all the movies that have been added to the movie watchlist
-    @commands.command()
-    async def watchlist(self, ctx: commands.Context):
+    @commands.command(name="watchlist")
+    async def watchlist(self, ctx: commands.Context, page: int = 1):
         guild_id = str(ctx.guild.id)
 
-        rows = get_watchlist(guild_id)
+        rows =  get_upcoming_watchlist(guild_id)
 
         if not rows:
             await ctx.send("🎥 The server's watchlist is empty. Use `!schedule` to add a movie.")
             return
 
-        msg_lines = [f"**📅 {ctx.guild.name}'s Scheduled Movies:**"]
-        results = []
-        for idx, (watchlist_id, title, scheduled_time, scheduled_by) in enumerate(rows, start=1):
-            time_str = scheduled_time.strftime("%Y-%m-%d %H:%M")
+        total_pages = (len(rows) - 1) // WATCHLIST_PER_PAGE + 1
+        if page < 1 or page > total_pages:
+            await ctx.send(f"⚠️ Page {page} does not exist. There are {total_pages} pages.")
+            return
 
+        start_idx = (page - 1) * WATCHLIST_PER_PAGE
+        end_idx = start_idx + WATCHLIST_PER_PAGE
+        page_rows = rows[start_idx:end_idx]
+
+        msg_lines = [f"**📅 {ctx.guild.name}'s Scheduled Movies — Page {page}/{total_pages}:**"]
+        results = []
+
+        for idx, (watchlist_id, title, scheduled_time, scheduled_by) in enumerate(page_rows, start=start_idx + 1):
+            time_str = scheduled_time.strftime("%Y-%m-%d %H:%M")
             user = ctx.guild.get_member(int(scheduled_by))
             name = user.display_name if user else "Unknown User"
-
-            msg_lines.append(f"{idx}. **{title}** — {time_str} (added by <{name}>)")
+            msg_lines.append(f"{idx}. **{title}** — {time_str} (added by {name})")
             results.append({
                 "id": watchlist_id,
                 "title": title,
@@ -230,6 +244,14 @@ Ant-Man and The Wasp: Quantumania (February 2023)
             "`!reschedule <number> <new_time>` to change its schedule."
         )
         await ctx.send("\n".join(msg_lines))
+
+    @commands.command(name="reschedule")
+    async def reschedule(self, ctx: commands.Context, movie_number: int, *, new_time_str: str):
+        await ctx.send("This command is working!")
+
+    @commands.command(name="delete")
+    async def delete(self, ctx: commands.Context, movie_number: int):
+        await ctx.send("This command is working!")
 
     @commands.command()
     async def welcome(self, ctx: commands.Context):
