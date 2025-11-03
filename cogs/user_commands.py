@@ -36,20 +36,5 @@ class UserCommands(commands.Cog):
             utils.sql_helper.set_user_subscribed(ctx.author.id, False)
             await ctx.send("You've unsubscribed from the MovieNightBot.")
 
-    @commands.command()
-    #Test database connection command
-    async def dbtest(self, ctx: commands.Context):
-        role = discord.utils.get(ctx.guild.roles, name=bot_maintainer)
-
-        if role not in ctx.author.roles:
-            await ctx.send(f"You do not have permissions to test the Database connection")
-            return
-
-        conn = getSQLConnection()
-        cursor= conn.cursor()
-        cursor.execute("SELECT GETDATE()")
-        result = cursor.fetchone()
-        await ctx.send(f"The current SQL server time is: {result[0]}")
-
 async def setup(bot):
     await bot.add_cog(UserCommands(bot))

@@ -309,3 +309,11 @@ def list_bot_maintainer(guild_id: int):
     cursor.close()
     conn.close()
     return rows
+
+def dbtest():
+    conn = getSQLConnection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT GETDATE()")
+    result = cursor.fetchone()
+    
+    return result

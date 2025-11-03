@@ -8,7 +8,7 @@ from utils.sql_helper import (insert_movie_if_not_exists, get_movies_paginated, 
                               get_watchlist_history)
 from datetime import datetime, timezone
 from typing import List, Dict, Optional
-from utils.helpers import parse_datetime_input
+from utils.helpers import parse_datetime_input, discord_time_format
 import re
 
 # Class Definitions and Variables
@@ -141,7 +141,6 @@ Ant-Man and The Wasp: Quantumania (February 2023)
             await ctx.send("You must provide a movie title to search.")
             return
 
-        #TODO Pagination for going from page to page
         search = tmdb.Search()
         response= search.movie(query=title)
         results = response.get("results", [])
@@ -288,7 +287,8 @@ Ant-Man and The Wasp: Quantumania (February 2023)
             time_str = scheduled_time.strftime("%Y-%m-%d %H:%M")
             user = ctx.guild.get_member(int(scheduled_by))
             name = user.display_name if user else "Unknown User"
-            msg_lines.append(f"{idx}. **{title}** — {time_str} (added by {name})")
+            #Old msg_lines code: msg_lines.append(f"{idx}. **{title}** — {time_str} (added by {name})")
+            msg_lines.append(f"{idx}. **{title}** — {discord_time_format(scheduled_time)} (added by {name})")
             results.append({
                 "id": watchlist_id,
                 "title": title,
@@ -309,8 +309,11 @@ Ant-Man and The Wasp: Quantumania (February 2023)
         new_time = parse_datetime_input(new_time_str)
         if not new_time:
             await ctx.send(
-                "⚠️ Invalid time format. Try examples like:\n"
-                "`1/1/2025 7:00 PM` or `2025-01-01 19:00`."
+                "⚠️ Invalid date format or title spacing. Try examples like:\n"
+                "`!reschedule \"Around a Cabin\" 1/1/2026 7:00 PM`\n"
+                "or\n"
+                "`!reschedule Inception 2026-01-01 19:00`.\n\n"
+                "💡 Tip: If your movie title has spaces, wrap it in quotes!"
             )
             return
 
@@ -327,8 +330,10 @@ Ant-Man and The Wasp: Quantumania (February 2023)
             watchlist_id, title, old_time, scheduled_by = matches[0]
             reschedule_watchlist_by_id(watchlist_id, new_time)
             await ctx.send(
-                f"🕒 Rescheduled **{title}** from `{old_time.strftime('%Y-%m-%d %H:%M')}` "
-                f"to `{new_time.strftime('%Y-%m-%d %H:%M')}`."
+                #Old Time display: f"🕒 Rescheduled **{title}** from `{old_time.strftime('%Y-%m-%d %H:%M')}` "
+                #Old Time display: f"to `{new_time.strftime('%Y-%m-%d %H:%M')}`."
+                f"🕒 Rescheduled **{title}** from {discord_time_format(old_time)} "
+                f"to {discord_time_format(new_time)}."
             )
             await ctx.invoke(self.bot.get_command("watchlist"))
             return
@@ -380,14 +385,19 @@ Ant-Man and The Wasp: Quantumania (February 2023)
 
         # Case 1: no matches
         if not matches:
-            await ctx.send(f"⚠️ No movie titled **{movie_title}** was found.")
+            await ctx.send(
+                f"⚠️ No movie titled **{movie_title}** was found.\n"
+                "💡 Tip: If the title contains spaces, use quotes like:\n"
+                "`!delete \"Around a Cabin\"`"
+            )
             return
 
         # Case 2: one match → delete directly
         if len(matches) == 1:
             watchlist_id, title, scheduled_time, scheduled_by = matches[0]
             delete_from_watchlist_by_id(watchlist_id)
-            await ctx.send(f"🗑️ Deleted **{title}** scheduled on {scheduled_time.strftime('%Y-%m-%d %H:%M')}.")
+            #Old Time Display code: await ctx.send(f"🗑️ Deleted **{title}** scheduled on {scheduled_time.strftime('%Y-%m-%d %H:%M')}.")
+            await ctx.send(f"🗑️ Deleted **{movie_title}** scheduled on {discord_time_format(matches[0][2])}.")
             await ctx.invoke(self.bot.get_command("watchlist"))
             return
 
@@ -396,7 +406,8 @@ Ant-Man and The Wasp: Quantumania (February 2023)
         for idx, (watchlist_id, title, scheduled_time, scheduled_by) in enumerate(matches, start=1):
             user = ctx.guild.get_member(int(scheduled_by))
             name = user.display_name if user else "Unknown User"
-            msg_lines.append(f"{idx}. {scheduled_time.strftime('%Y-%m-%d %H:%M')} (added by {name})")
+            #Old Time Display Code: msg_lines.append(f"{idx}. {scheduled_time.strftime('%Y-%m-%d %H:%M')} (added by {name})")
+            msg_lines.append(f"{idx}. {discord_time_format(scheduled_time)} (added by {name})")
 
         msg_lines.append("\nPlease reply with the number of the entry to delete (or `cancel`).")
         await ctx.send("\n".join(msg_lines))
@@ -536,8 +547,8 @@ Ant-Man and The Wasp: Quantumania (February 2023)
             time_str = scheduled_time.strftime("%Y-%m-%d %H:%M")
             user = ctx.guild.get_member(int(scheduled_by))
             name = user.display_name if user else "Unknown User"
-            msg_lines.append(f"{idx}. **{title}** — {time_str} (hosted by {name})")
-
+            #old datetime code: msg_lines.append(f"{idx}. **{title}** — {time_str} (hosted by {name})")
+            msg_lines.append(f"{idx}. **{title}** — {discord_time_format(scheduled_time)} (hosted by {name})")
             results.append({
                 "id": watchlist_id,
                 "title": title,

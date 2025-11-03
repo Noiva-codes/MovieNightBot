@@ -1,6 +1,6 @@
 import discord
 from discord.ext import commands
-from utils.sql_helper import add_bot_maintainer, remove_bot_maintainer, is_bot_maintainer, list_bot_maintainer
+from utils.sql_helper import dbtest, add_bot_maintainer, remove_bot_maintainer, is_bot_maintainer, list_bot_maintainer
 from utils.helpers import maintainer_only
 
 #This Cog file is for general commands. Please only add commands that do not fit in the other buckets.
@@ -143,6 +143,19 @@ class General(commands.Cog):
         )
         embed.set_footer(text="These users can manage bot configuration for this server.")
         await ctx.send(embed=embed)
+
+    @commands.command()
+    @maintainer_only()
+    async def dbtest(self, ctx):
+        role = discord.utils.get(ctx.guild.roles)
+
+        if role not in ctx.author.roles:
+            await ctx.send(f"You do not have permissions to test the Database connection")
+            return
+
+        result = dbtest()
+        await ctx.send(f"The current SQL server time is: {result[0]}")
+
 
 async def setup(bot):
     await bot.add_cog(General(bot))

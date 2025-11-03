@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from discord.ext import commands
 import discord
 from utils.sql_helper import is_bot_maintainer
@@ -42,3 +42,24 @@ def maintainer_only(allow_guild_owner=True):
         await ctx.send("🚫 You are not a maintainer for this server.")
         return False
     return commands.check(predicate)
+
+def discord_time_format(dt: datetime, fmt: str = "f") -> str:
+    """
+    Returns a Discord timestamp string that shows local time for each user.
+    Example output: <t:1704067200:f>
+    fmt options:
+      t - short time (7:00 PM)
+      T - long time (7:00:00 PM)
+      d - short date (01/01/2025)
+      D - long date (January 1, 2025)
+      f - short date/time (January 1, 2025 7:00 PM)
+      F - long date/time (Wednesday, January 1, 2025 7:00 PM)
+      R - relative time (in 2 hours / 3 days ago)
+    """
+    if not dt:
+        return "N/A"
+    # Ensure datetime is timezone-aware (use UTC)
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    timestamp = int(dt.timestamp())
+    return f"<t:{timestamp}:{fmt}>"
