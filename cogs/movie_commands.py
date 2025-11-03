@@ -298,7 +298,12 @@ Ant-Man and The Wasp: Quantumania (February 2023)
 
         last_watchlist_results[ctx.guild.id] = results
 
-        msg_lines.append("\nUse `!delete <title>` or `!reschedule <title> <YYYY-MM-DD HH:MM>`.")
+        msg_lines.append(
+            "\nUse `!delete <title>` or `!reschedule <title> <date and time>`.\n"
+            "💡 Examples:\n"
+            "`!reschedule \"Inception\" 1/1/2026 7:00 PM`\n"
+            "`!reschedule \"Inception\" 2026-01-01 19:00`"
+        )
         await ctx.send("\n".join(msg_lines))
 
     @commands.command(name="reschedule")
