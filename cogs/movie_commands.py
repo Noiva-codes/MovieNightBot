@@ -42,6 +42,38 @@ class MovieCommands(commands.Cog):
     # Events
 
     #Commands
+    async def cog_check(self, ctx: commands.Context):
+        """Runs before any command in this Cog to ensure subscription."""
+        from utils.sql_helper import is_user_subscribed
+
+        # Commands that anyone can use without subscribing
+        public = {"welcome", "help"}
+
+        # Skip subscriber check for public commands
+        if ctx.command.name in public:
+            return True
+
+        # Verify subscription status
+        discord_id = str(ctx.author.id)
+        if is_user_subscribed(discord_id):
+            return True
+
+        # User not subscribed → friendly guidance message
+        embed = discord.Embed(
+            title="🔒 Subscriber Access Required",
+            description=(
+                "Hey there! 🎬 This command is only available to **MovieNightBot subscribers**.\n\n"
+                "To unlock all movie-night features (watchlists, scheduling, history, and more), "
+                "simply type:\n\n"
+                "👉 **`!subscribe`**\n\n"
+                "If you ever change your mind, you can unsubscribe anytime with **`!unsubscribe`**."
+            ),
+            color=discord.Color.red()
+        )
+        embed.set_footer(text="MovieNightBot • Enjoy your movie nights together 🍿")
+        await ctx.send(embed=embed)
+        return False
+
     # Simple !list command to show list of movies that have been watched.
     @commands.command()
     async def list(self, ctx: commands.Context):
@@ -184,14 +216,22 @@ Ant-Man and The Wasp: Quantumania (February 2023)
         success, message = insert_movie_if_not_exists(movie_id, title, ctx.author.id, release_date)
         await ctx.send(message)
 
-
     def build_search_embed(self, query, results, page, total_pages):
         embed = discord.Embed(
             title=f"🎬 Search results for: {query} (Page {page}/{total_pages})",
             color=discord.Color.blue()
         )
-        embed.set_footer(text="Use !pick <number> to choose a movie. Results from TMDB API.")
 
+        # --- Add clear user instructions at the TOP ---
+        instruction_text = (
+            "**🎯 How to continue:**\n"
+            "👉 Use **`!pick <number>`** below to save a movie to your collection.\n"
+            "🍿 After picking, view your saved list with **`!catalog`** to schedule it!\n"
+            "───────────────────────────────"
+        )
+        embed.add_field(name="\u200B", value=instruction_text, inline=False)
+
+        # --- Movie listings ---
         for idx, movie in enumerate(results[:10], start=1):
             movie_title = movie.get("title", "Unknown Title")
             release_date = movie.get("release_date", "N/A")
@@ -203,6 +243,10 @@ Ant-Man and The Wasp: Quantumania (February 2023)
                 value=overview_short,
                 inline=False
             )
+
+        # --- Footer (kept minimal for API credit) ---
+        embed.set_footer(text="Results provided by TMDB API.")
+
         return embed
 
     #This command is for listing all the movies that have been added to the movie watchlist

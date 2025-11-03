@@ -36,21 +36,6 @@ class UserCommands(commands.Cog):
             utils.sql_helper.set_user_subscribed(ctx.author.id, False)
             await ctx.send("You've unsubscribed from the MovieNightBot.")
 
-    #This will view the users profile. We want a really good function
-    #that can show up all the user information
-    #TODO: Add functionality & make sure this only displays to SUBSCRIBED users.
-    #TODO: Create a function that displays a nice embed message with the users information
-    @commands.command()
-    async def profile(self, ctx: commands.Context):
-        await ctx.send(f"This is your user profile.")
-
-    #This will update the user's profile. This is important because what if someone
-    #changes their display name?
-    #TODO: This function needs to be reviewed because I do not think my assumptions were as good as I once thought.
-    @commands.command()
-    async def update_profile(self, ctx: commands.Context):
-        await ctx.send(f"You updated your user profile.")
-
     @commands.command()
     #Test database connection command
     async def dbtest(self, ctx: commands.Context):
