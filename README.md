@@ -67,8 +67,7 @@ This creates all required tables:
 - Users 
 - Watchlist 
 - Movies 
-- BotMaintainers 
-- Subscribers
+- BotMaintainers
 ---
 
 ### 5️⃣ Run the Bot
