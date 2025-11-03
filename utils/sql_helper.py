@@ -254,3 +254,58 @@ def get_watchlist_history(guild_id: str):
     finally:
         cursor.close()
         conn.close()
+
+def is_bot_maintainer(discord_id: int, guild_id: int) -> bool:
+    """True if the user is a maintainer for this guild."""
+    conn = getSQLConnection()
+    cursor = conn.cursor()
+    cursor.execute(
+        "SELECT 1 FROM BotMaintainers WHERE DiscordID = ? AND GuildID = ?",
+        (discord_id, guild_id),
+    )
+    result = cursor.fetchone()
+    cursor.close()
+    conn.close()
+    return result is not None
+
+
+def add_bot_maintainer(discord_id: int, guild_id: int, added_by: int | None = None):
+    """Register a user as maintainer for a specific guild."""
+    conn = getSQLConnection()
+    cursor = conn.cursor()
+    cursor.execute(
+        """
+        IF NOT EXISTS (SELECT 1 FROM BotMaintainers WHERE DiscordID = ? AND GuildID = ?)
+            INSERT INTO BotMaintainers (DiscordID, GuildID, AddedBy)
+            VALUES (?, ?, ?)
+        """,
+        (discord_id, guild_id, discord_id, guild_id, added_by),
+    )
+    conn.commit()
+    cursor.close()
+    conn.close()
+
+
+def remove_bot_maintainer(discord_id: int, guild_id: int):
+    """Remove a maintainer for a specific guild."""
+    conn = getSQLConnection()
+    cursor = conn.cursor()
+    cursor.execute(
+        "DELETE FROM BotMaintainers WHERE DiscordID = ? AND GuildID = ?",
+        (discord_id, guild_id),
+    )
+    conn.commit()
+    cursor.close()
+    conn.close()
+
+def list_bot_maintainer(guild_id: int):
+    conn = getSQLConnection()
+    cursor = conn.cursor()
+    cursor.execute(
+        "SELECT DiscordID FROM BotMaintainers WHERE GuildID = ?",
+        guild_id,
+    )
+    rows = cursor.fetchall()
+    cursor.close()
+    conn.close()
+    return rows

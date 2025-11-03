@@ -53,25 +53,37 @@ class MovieCommands(commands.Cog):
         if ctx.command.name in public:
             return True
 
+        # Detect when this check is being called by the Help command (introspection)
+        if isinstance(ctx.command, commands.HelpCommand) or ctx.command.qualified_name == "help":
+            # Let help introspection pass silently
+            return True
+
+        # If ctx.interaction or ctx.me isn't ready, skip safely
+        if not ctx.guild:
+            return True
+
         # Verify subscription status
         discord_id = str(ctx.author.id)
         if is_user_subscribed(discord_id):
             return True
 
-        # User not subscribed → friendly guidance message
-        embed = discord.Embed(
-            title="🔒 Subscriber Access Required",
-            description=(
-                "Hey there! 🎬 This command is only available to **MovieNightBot subscribers**.\n\n"
-                "To unlock all movie-night features (watchlists, scheduling, history, and more), "
-                "simply type:\n\n"
-                "👉 **`!subscribe`**\n\n"
-                "If you ever change your mind, you can unsubscribe anytime with **`!unsubscribe`**."
-            ),
-            color=discord.Color.red()
-        )
-        embed.set_footer(text="MovieNightBot • Enjoy your movie nights together 🍿")
-        await ctx.send(embed=embed)
+        # --- Don't send message here if invoked by HelpCommand probing ---
+        if ctx.invoked_with != "help":
+            bot_name = self.bot.user.name if self.bot.user else "this bot"
+            embed = discord.Embed(
+                title=f"🔒 Subscriber Access Required ({bot_name})",
+                description=(
+                    f"Hey there! 🎬 This command is only available to **{bot_name} subscribers**.\n\n"
+                    "To unlock all movie-night features (watchlists, scheduling, history, and more), "
+                    "simply type:\n\n"
+                    "👉 **`!subscribe`**\n\n"
+                    "If you ever change your mind, you can unsubscribe anytime with **`!unsubscribe`**."
+                ),
+                color=discord.Color.red(),
+            )
+            embed.set_footer(text=f"{bot_name} • Enjoy your movie nights together 🍿")
+            await ctx.send(embed=embed)
+
         return False
 
     # Simple !list command to show list of movies that have been watched.
