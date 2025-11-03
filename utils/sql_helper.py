@@ -131,7 +131,13 @@ def delete_from_watchlist(guild_id: str, movie_title: str) -> int:
     conn = getSQLConnection()
     cursor = conn.cursor()
     try:
-        cursor.execute("DELETE FROM Watchlist WHERE GuildID = ? AND MovieTitle = ?", (guild_id, movie_title))
+        cursor.execute(
+            """
+            DELETE FROM Watchlist
+            WHERE GuildID = ? AND MovieTitle = ? AND ScheduledTime >= GETDATE()
+            """,
+            (guild_id, movie_title),
+        )
         rows = cursor.rowcount
         conn.commit()
         return rows
@@ -197,7 +203,7 @@ def get_movies_paginated(page: int, movies_per_page: int = 10):
     return movies, total_pages
 
 def get_watchlist_entries_by_title(guild_id: str, movie_title: str):
-    """Return all rows matching a movie title for this guild."""
+    """Return upcoming rows (ScheduledTime >= now) matching a movie title for this guild."""
     conn = getSQLConnection()
     cursor = conn.cursor()
     try:
@@ -205,7 +211,7 @@ def get_watchlist_entries_by_title(guild_id: str, movie_title: str):
             """
             SELECT WatchlistID, MovieTitle, ScheduledTime, ScheduledBy
             FROM Watchlist
-            WHERE GuildID = ? AND MovieTitle = ?
+            WHERE GuildID = ? AND MovieTitle = ? AND ScheduledTime >= GETDATE()
             ORDER BY ScheduledTime ASC
             """,
             (guild_id, movie_title),
@@ -226,6 +232,25 @@ def reschedule_watchlist_by_id(watchlist_id: int, new_time: datetime) -> int:
         rows = cursor.rowcount
         conn.commit()
         return rows
+    finally:
+        cursor.close()
+        conn.close()
+
+def get_watchlist_history(guild_id: str):
+    """Return all past movies for this guild (ScheduledTime < now)."""
+    conn = getSQLConnection()
+    cursor = conn.cursor()
+    try:
+        cursor.execute(
+            """
+            SELECT WatchlistID, MovieTitle, ScheduledTime, ScheduledBy
+            FROM Watchlist
+            WHERE GuildID = ? AND ScheduledTime < GETDATE()
+            ORDER BY ScheduledTime DESC
+            """,
+            (guild_id,),
+        )
+        return cursor.fetchall()
     finally:
         cursor.close()
         conn.close()

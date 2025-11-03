@@ -4,7 +4,8 @@ from cogs import getTMDBAPIKey
 import tmdbsimple as tmdb
 from utils.sql_helper import (insert_movie_if_not_exists, get_movies_paginated, insert_into_watchlist,
                               get_upcoming_watchlist, delete_from_watchlist, reschedule_watchlist_entry,
-                              delete_from_watchlist_by_id, get_watchlist_entries_by_title, reschedule_watchlist_by_id)
+                              delete_from_watchlist_by_id, get_watchlist_entries_by_title, reschedule_watchlist_by_id,
+                              get_watchlist_history)
 from datetime import datetime, timezone
 from typing import List, Dict, Optional
 import re
@@ -449,5 +450,46 @@ Ant-Man and The Wasp: Quantumania (February 2023)
             f"by <@{ctx.author.id}>."
         )
 
+    @commands.command(name="history")
+    async def history(self, ctx: commands.Context, page: int = 1):
+        """Shows paginated list of all past movie nights."""
+        guild_id = str(ctx.guild.id)
+        rows = get_watchlist_history(guild_id)
+
+        if not rows:
+            await ctx.send("📼 No movie history found yet. Host a few movie nights first!")
+            return
+
+        total_pages = (len(rows) - 1) // WATCHLIST_PER_PAGE + 1
+        if page < 1 or page > total_pages:
+            await ctx.send(f"⚠️ Page {page} does not exist. There are {total_pages} pages.")
+            return
+
+        start_idx = (page - 1) * WATCHLIST_PER_PAGE
+        end_idx = start_idx + WATCHLIST_PER_PAGE
+        page_rows = rows[start_idx:end_idx]
+
+        msg_lines = [f"**🎞️ {ctx.guild.name}'s Movie History — Page {page}/{total_pages}:**"]
+        results = []
+
+        for idx, (watchlist_id, title, scheduled_time, scheduled_by) in enumerate(page_rows, start=start_idx + 1):
+            time_str = scheduled_time.strftime("%Y-%m-%d %H:%M")
+            user = ctx.guild.get_member(int(scheduled_by))
+            name = user.display_name if user else "Unknown User"
+            msg_lines.append(f"{idx}. **{title}** — {time_str} (hosted by {name})")
+
+            results.append({
+                "id": watchlist_id,
+                "title": title,
+                "scheduled_time": scheduled_time,
+                "scheduled_by": scheduled_by
+            })
+
+        last_watchlist_results[ctx.guild.id] = results
+
+        msg_lines.append(
+            "\nUse `!history <page>` to view more past movie nights."
+        )
+        await ctx.send("\n".join(msg_lines))
 async def setup(bot):
     await bot.add_cog(MovieCommands(bot))
