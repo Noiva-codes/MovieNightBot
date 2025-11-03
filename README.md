@@ -81,5 +81,5 @@ If everything is configured correctly, you’ll see:
 MovieCommands Cog initialized
 UserCommands Cog initialized
 General Cog initialized
-Bot is online!
+Bot is online!!
 ```
