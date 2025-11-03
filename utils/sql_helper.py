@@ -101,13 +101,18 @@ def get_total_movies():
 def insert_into_watchlist(guild_id: int, user_id: int, movie_title: str, scheduled_time: datetime):
     conn = getSQLConnection()
     cursor = conn.cursor()
-
-    with conn.cursor() as cursor:
-        cursor.execute("""
+    try:
+        cursor.execute(
+            """
             INSERT INTO Watchlist (GuildID, MovieTitle, ScheduledTime, ScheduledBy)
             VALUES (?, ?, ?, ?)
-        """, (guild_id, movie_title, scheduled_time, user_id))
+            """,
+            (guild_id, movie_title, scheduled_time, user_id),
+        )
         conn.commit()
+    finally:
+        cursor.close()
+        conn.close()
 
 def get_upcoming_watchlist(guild_id: str):
     conn = getSQLConnection()
@@ -122,8 +127,45 @@ def get_upcoming_watchlist(guild_id: str):
             """, (guild_id,))
         return cursor.fetchall()
 
-def delete_from_watchlist():
-    return 1;
+def delete_from_watchlist(guild_id: str, movie_title: str) -> int:
+    conn = getSQLConnection()
+    cursor = conn.cursor()
+    try:
+        cursor.execute("DELETE FROM Watchlist WHERE GuildID = ? AND MovieTitle = ?", (guild_id, movie_title))
+        rows = cursor.rowcount
+        conn.commit()
+        return rows
+    finally:
+        cursor.close()
+        conn.close()
+
+def delete_from_watchlist_by_id(watchlist_id: int) -> int:
+    conn = getSQLConnection()
+    cursor = conn.cursor()
+    try:
+        cursor.execute("DELETE FROM Watchlist WHERE WatchlistID = ?", (watchlist_id,))
+        rows = cursor.rowcount
+        conn.commit()
+        return rows
+    finally:
+        cursor.close()
+        conn.close()
+
+def reschedule_watchlist_entry(guild_id: str, movie_title: str, new_time: datetime) -> int:
+    conn = getSQLConnection()
+    cursor = conn.cursor()
+    try:
+        cursor.execute("""
+            UPDATE Watchlist
+            SET ScheduledTime = ?
+            WHERE GuildID = ? AND MovieTitle = ?
+        """, (new_time, guild_id, movie_title))
+        rows = cursor.rowcount
+        conn.commit()
+        return rows
+    finally:
+        cursor.close()
+        conn.close()
 
 def get_movies_paginated(page: int, movies_per_page: int = 10):
     """
@@ -154,3 +196,36 @@ def get_movies_paginated(page: int, movies_per_page: int = 10):
 
     return movies, total_pages
 
+def get_watchlist_entries_by_title(guild_id: str, movie_title: str):
+    """Return all rows matching a movie title for this guild."""
+    conn = getSQLConnection()
+    cursor = conn.cursor()
+    try:
+        cursor.execute(
+            """
+            SELECT WatchlistID, MovieTitle, ScheduledTime, ScheduledBy
+            FROM Watchlist
+            WHERE GuildID = ? AND MovieTitle = ?
+            ORDER BY ScheduledTime ASC
+            """,
+            (guild_id, movie_title),
+        )
+        return cursor.fetchall()
+    finally:
+        cursor.close()
+        conn.close()
+
+def reschedule_watchlist_by_id(watchlist_id: int, new_time: datetime) -> int:
+    conn = getSQLConnection()
+    cursor = conn.cursor()
+    try:
+        cursor.execute(
+            "UPDATE Watchlist SET ScheduledTime = ? WHERE WatchlistID = ?",
+            (new_time, watchlist_id),
+        )
+        rows = cursor.rowcount
+        conn.commit()
+        return rows
+    finally:
+        cursor.close()
+        conn.close()

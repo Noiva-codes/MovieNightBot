@@ -3,7 +3,8 @@ from discord.ext import commands
 from cogs import getTMDBAPIKey
 import tmdbsimple as tmdb
 from utils.sql_helper import (insert_movie_if_not_exists, get_movies_paginated, insert_into_watchlist,
-                              get_upcoming_watchlist)
+                              get_upcoming_watchlist, delete_from_watchlist, reschedule_watchlist_entry,
+                              delete_from_watchlist_by_id, get_watchlist_entries_by_title, reschedule_watchlist_by_id)
 from datetime import datetime, timezone
 from typing import List, Dict, Optional
 import re
@@ -239,19 +240,133 @@ Ant-Man and The Wasp: Quantumania (February 2023)
 
         last_watchlist_results[ctx.guild.id] = results
 
-        msg_lines.append(
-            "\nUse `!delete <number>` to remove a movie or "
-            "`!reschedule <number> <new_time>` to change its schedule."
-        )
+        msg_lines.append("\nUse `!delete <title>` or `!reschedule <title> <YYYY-MM-DD HH:MM>`.")
         await ctx.send("\n".join(msg_lines))
 
     @commands.command(name="reschedule")
-    async def reschedule(self, ctx: commands.Context, movie_number: int, *, new_time_str: str):
-        await ctx.send("This command is working!")
+    async def reschedule(self, ctx: commands.Context, movie_title: str, *, new_time_str: str):
+        guild_id = str(ctx.guild.id)
+
+        # Validate time format
+        try:
+            new_time = datetime.strptime(new_time_str, "%Y-%m-%d %H:%M")
+        except ValueError:
+            await ctx.send("⚠️ Invalid date format. Use `YYYY-MM-DD HH:MM`.")
+            return
+
+        # Fetch all matching titles
+        matches = get_watchlist_entries_by_title(guild_id, movie_title)
+
+        # Case 1: no matches
+        if not matches:
+            await ctx.send(f"⚠️ No movie titled **{movie_title}** was found in this server’s watchlist.")
+            return
+
+        # Case 2: one match → reschedule directly
+        if len(matches) == 1:
+            watchlist_id, title, old_time, scheduled_by = matches[0]
+            reschedule_watchlist_by_id(watchlist_id, new_time)
+            await ctx.send(
+                f"🕒 Rescheduled **{title}** from `{old_time.strftime('%Y-%m-%d %H:%M')}` "
+                f"to `{new_time.strftime('%Y-%m-%d %H:%M')}`."
+            )
+            await ctx.invoke(self.bot.get_command("watchlist"))
+            return
+
+        # Case 3: multiple matches → ask user which to reschedule
+        msg_lines = [f"⚠️ Multiple entries found for **{movie_title}**:"]
+        for idx, (watchlist_id, title, scheduled_time, scheduled_by) in enumerate(matches, start=1):
+            user = ctx.guild.get_member(int(scheduled_by))
+            name = user.display_name if user else "Unknown User"
+            msg_lines.append(f"{idx}. {scheduled_time.strftime('%Y-%m-%d %H:%M')} (added by {name})")
+
+        msg_lines.append("\nPlease reply with the number of the entry to reschedule (or type `cancel`).")
+        await ctx.send("\n".join(msg_lines))
+
+        def check(m):
+            return m.author == ctx.author and m.channel == ctx.channel
+
+        try:
+            response = await self.bot.wait_for("message", check=check, timeout=30.0)
+        except Exception:
+            await ctx.send("⏰ Timed out. No changes made.")
+            return
+
+        if response.content.lower() == "cancel":
+            await ctx.send("❎ Reschedule canceled.")
+            return
+
+        try:
+            choice = int(response.content)
+        except ValueError:
+            await ctx.send("⚠️ Invalid input. Please enter a number next time.")
+            return
+
+        if 1 <= choice <= len(matches):
+            watchlist_id, title, old_time, scheduled_by = matches[choice - 1]
+            reschedule_watchlist_by_id(watchlist_id, new_time)
+            await ctx.send(
+                f"🕒 Rescheduled **{title}** (entry #{choice}) from `{old_time.strftime('%Y-%m-%d %H:%M')}` "
+                f"to `{new_time.strftime('%Y-%m-%d %H:%M')}`."
+            )
+            await ctx.invoke(self.bot.get_command("watchlist"))
+        else:
+            await ctx.send("⚠️ Invalid choice number.")
 
     @commands.command(name="delete")
-    async def delete(self, ctx: commands.Context, movie_number: int):
-        await ctx.send("This command is working!")
+    async def delete(self, ctx: commands.Context, *, movie_title: str):
+        guild_id = str(ctx.guild.id)
+        matches = get_watchlist_entries_by_title(guild_id, movie_title)
+
+        # Case 1: no matches
+        if not matches:
+            await ctx.send(f"⚠️ No movie titled **{movie_title}** was found.")
+            return
+
+        # Case 2: one match → delete directly
+        if len(matches) == 1:
+            watchlist_id, title, scheduled_time, scheduled_by = matches[0]
+            delete_from_watchlist_by_id(watchlist_id)
+            await ctx.send(f"🗑️ Deleted **{title}** scheduled on {scheduled_time.strftime('%Y-%m-%d %H:%M')}.")
+            await ctx.invoke(self.bot.get_command("watchlist"))
+            return
+
+        # Case 3: multiple matches → ask user to pick
+        msg_lines = [f"⚠️ Multiple entries found for **{movie_title}**:"]
+        for idx, (watchlist_id, title, scheduled_time, scheduled_by) in enumerate(matches, start=1):
+            user = ctx.guild.get_member(int(scheduled_by))
+            name = user.display_name if user else "Unknown User"
+            msg_lines.append(f"{idx}. {scheduled_time.strftime('%Y-%m-%d %H:%M')} (added by {name})")
+
+        msg_lines.append("\nPlease reply with the number of the entry to delete (or `cancel`).")
+        await ctx.send("\n".join(msg_lines))
+
+        def check(m):
+            return m.author == ctx.author and m.channel == ctx.channel
+
+        try:
+            response = await self.bot.wait_for("message", check=check, timeout=30.0)
+        except Exception:
+            await ctx.send("⏰ Timed out. No changes made.")
+            return
+
+        if response.content.lower() == "cancel":
+            await ctx.send("❎ Delete canceled.")
+            return
+
+        try:
+            choice = int(response.content)
+        except ValueError:
+            await ctx.send("⚠️ Invalid input. Please enter a number next time.")
+            return
+
+        if 1 <= choice <= len(matches):
+            watchlist_id = matches[choice - 1][0]
+            rows = delete_from_watchlist_by_id(watchlist_id)
+            await ctx.send(f"🗑️ Deleted **{movie_title}** (entry #{choice}).")
+            await ctx.invoke(self.bot.get_command("watchlist"))
+        else:
+            await ctx.send("⚠️ Invalid choice number.")
 
     @commands.command()
     async def welcome(self, ctx: commands.Context):
