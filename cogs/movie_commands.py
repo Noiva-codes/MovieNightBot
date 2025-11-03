@@ -8,6 +8,7 @@ from utils.sql_helper import (insert_movie_if_not_exists, get_movies_paginated, 
                               get_watchlist_history)
 from datetime import datetime, timezone
 from typing import List, Dict, Optional
+from utils.helpers import parse_datetime_input
 import re
 
 # Class Definitions and Variables
@@ -248,14 +249,16 @@ Ant-Man and The Wasp: Quantumania (February 2023)
     async def reschedule(self, ctx: commands.Context, movie_title: str, *, new_time_str: str):
         guild_id = str(ctx.guild.id)
 
-        # Validate time format
-        try:
-            new_time = datetime.strptime(new_time_str, "%Y-%m-%d %H:%M")
-        except ValueError:
-            await ctx.send("⚠️ Invalid date format. Use `YYYY-MM-DD HH:MM`.")
+        # Flexible parsing that preserves the variable name new_time
+        new_time = parse_datetime_input(new_time_str)
+        if not new_time:
+            await ctx.send(
+                "⚠️ Invalid time format. Try examples like:\n"
+                "`1/1/2025 7:00 PM` or `2025-01-01 19:00`."
+            )
             return
 
-        # Fetch all matching titles
+        # Fetch all matching titles (we assume this already filters to upcoming entries)
         matches = get_watchlist_entries_by_title(guild_id, movie_title)
 
         # Case 1: no matches
@@ -436,11 +439,12 @@ Ant-Man and The Wasp: Quantumania (February 2023)
         selected_movie = catalog[movie_number - 1]
         movie_title = selected_movie["title"]
 
-        try:
-            from datetime import datetime
-            scheduled_time = datetime.strptime(time_str, "%Y-%m-%d %H:%M")
-        except ValueError:
-            await ctx.send("⚠️ Invalid time format. Use `YYYY-MM-DD HH:MM` (24-hour format).")
+        scheduled_time = parse_datetime_input(time_str)
+        if not scheduled_time:
+            await ctx.send(
+                "⚠️ Invalid time format. Try examples like:\n"
+                "`1/1/2025 7:00 PM` or `2025-01-01 19:00`."
+            )
             return
 
         insert_into_watchlist(guild_id, user_id, movie_title, scheduled_time)
